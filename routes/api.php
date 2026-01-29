@@ -17,27 +17,31 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Rutas del Sistema de Almacén y Producción
-    Route::apiResource('products', ProductController::class);
-    Route::apiResource('warehouses', WarehouseController::class);
-    Route::apiResource('formulas', FormulaController::class);
+    Route::middleware('permission:products')->apiResource('products', ProductController::class);
+    Route::middleware('permission:warehouses')->apiResource('warehouses', WarehouseController::class);
+    Route::middleware('permission:formulas')->apiResource('formulas', FormulaController::class);
     
     // Rutas Administrativas protegidas por el Middleware de Admin
     Route::middleware('admin')->group(function () {
-        Route::apiResource('users', UserController::class);
-        Route::apiResource('roles', RoleController::class);
+        Route::apiResource('users', UserController::class)->middleware('permission:users');
+        Route::apiResource('roles', RoleController::class)->middleware('permission:roles');
     });
 
-    Route::apiResource('production-orders', ProductionOrderController::class)->except(['update', 'destroy']);
-    Route::post('production-orders/{production_order}/process', [ProductionOrderController::class, 'process']);
-    Route::post('production-orders/{production_order}/complete', [ProductionOrderController::class, 'complete']);
-    Route::post('production-orders/{production_order}/cancel', [ProductionOrderController::class, 'cancel']);
+    Route::middleware('permission:production')->group(function () {
+        Route::apiResource('production-orders', ProductionOrderController::class)->except(['update', 'destroy']);
+        Route::post('production-orders/{production_order}/process', [ProductionOrderController::class, 'process']);
+        Route::post('production-orders/{production_order}/complete', [ProductionOrderController::class, 'complete']);
+        Route::post('production-orders/{production_order}/cancel', [ProductionOrderController::class, 'cancel']);
+    });
 
-    Route::get('inventory-movements', [InventoryMovementController::class, 'index']);
-    Route::post('inventory-movements', [InventoryMovementController::class, 'store']);
-    Route::post('inventory-movements/transfer', [InventoryMovementController::class, 'transfer']);
+    Route::middleware('permission:inventory')->group(function () {
+        Route::get('inventory-movements', [InventoryMovementController::class, 'index']);
+        Route::post('inventory-movements', [InventoryMovementController::class, 'store']);
+        Route::post('inventory-movements/transfer', [InventoryMovementController::class, 'transfer']);
+    });
 
     // Reportes
-    Route::prefix('reports')->group(function () {
+    Route::middleware('permission:reports')->prefix('reports')->group(function () {
         Route::get('stock-by-warehouse', [ReportController::class, 'stockByWarehouse']);
         Route::get('input-consumption', [ReportController::class, 'inputConsumption']);
         Route::get('production-history', [ReportController::class, 'productionHistory']);

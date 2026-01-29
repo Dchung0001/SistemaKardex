@@ -37,18 +37,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Products
-    Route::controller(ProductController::class)->group(function () {
+    Route::middleware('permission:products')->controller(ProductController::class)->group(function () {
         Route::get('/products', 'index')->name('products.index');
     });
 
     // Formulas
-    Route::controller(FormulaController::class)->group(function () {
+    Route::middleware('permission:formulas')->controller(FormulaController::class)->group(function () {
         Route::get('/formulas', 'index')->name('formulas.index');
         Route::get('/formulas/{formula}', 'show')->name('formulas.show');
     });
 
     // Production
-    Route::controller(ProductionOrderController::class)->group(function () {
+    Route::middleware('permission:production')->controller(ProductionOrderController::class)->group(function () {
         Route::get('/production', 'index')->name('production.index');
         Route::get('/production/pending/list', 'pending')->name('production.pending.list');
         Route::get('/production/{production_order}', 'show')->name('production.show');
@@ -57,19 +57,19 @@ Route::middleware('auth')->group(function () {
     });
 
     // Inventory
-    Route::controller(InventoryMovementController::class)->group(function () {
+    Route::middleware('permission:inventory')->controller(InventoryMovementController::class)->group(function () {
         Route::get('/inventory', 'index')->name('inventory.index');
         Route::post('/inventory/transfer', 'transfer')->name('inventory.transfer');
     });
 
     // Warehouses
-    Route::controller(WarehouseController::class)->group(function () {
+    Route::middleware('permission:warehouses')->controller(WarehouseController::class)->group(function () {
         Route::get('/warehouses', 'index')->name('warehouses.index');
         Route::get('/warehouses/{warehouse}/inventory', 'inventory')->name('warehouses.inventory');
     });
 
     // Reports
-    Route::controller(ReportController::class)->group(function () {
+    Route::middleware('permission:reports')->controller(ReportController::class)->group(function () {
         Route::get('/reports', 'index')->name('reports.index');
         Route::get('/reports/valued-kardex', 'valuedKardex')->name('reports.valued-kardex');
         Route::get('/reports/valued-kardex/pdf', 'exportValuedKardexPdf')->name('reports.valued-kardex.pdf');
@@ -77,7 +77,7 @@ Route::middleware('auth')->group(function () {
 
     // Administration (Users & Roles)
     Route::middleware('admin')->prefix('admin')->group(function () {
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::get('/users', [UserController::class, 'index'])->name('users.index')->middleware('permission:users');
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index')->middleware('permission:roles');
     });
 });

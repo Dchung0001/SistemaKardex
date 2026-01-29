@@ -39,7 +39,7 @@ class InventoryMovementController extends Controller
             return response()->json($movements);
         }
 
-        $products = \App\Models\Product::all();
+        $products = \App\Models\Product::where('is_active', true)->get();
         $warehouses = \App\Models\Warehouse::where('is_active', true)->get();
 
         return view('inventory.index', compact('movements', 'products', 'warehouses'));

@@ -26,12 +26,13 @@
                     <th class="px-6 py-4 font-semibold text-right">Precio</th>
                     <th class="px-6 py-4 font-semibold text-center">Almacén / Ubicación</th>
                     <th class="px-6 py-4 font-semibold text-center">Stock Total</th>
+                    <th class="px-6 py-4 font-semibold text-center">Estado</th>
                     <th class="px-6 py-4 font-semibold text-center">Acciones</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 text-sm">
                 @foreach($products as $product)
-                <tr class="hover:bg-blue-50/30 transition-colors">
+                <tr class="hover:bg-blue-50/30 transition-colors {{ !$product->is_active ? 'opacity-60 grayscale-[0.5]' : '' }}">
                     <td class="px-6 py-4 font-mono font-medium text-blue-600">{{ $product->code }}</td>
                     <td class="px-6 py-4">
                         <div class="font-bold text-slate-800">{{ $product->name }}</div>
@@ -58,6 +59,11 @@
                     <td class="px-6 py-4 text-center">
                         <span class="font-bold {{ $product->total_stock < $product->minimum_stock ? 'text-red-600' : 'text-slate-700' }}">
                             {{ number_format($product->total_stock, 2) }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $product->is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
+                            {{ $product->is_active ? 'ACTIVO' : 'INACTIVO' }}
                         </span>
                     </td>
                     <td class="px-6 py-4">
@@ -144,6 +150,16 @@
                             <!-- Se llena por JS -->
                         </div>
                     </div>
+                    @if(auth()->user()->isAdmin())
+                    <div class="col-span-2 md:col-span-1 py-4">
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="checkbox" id="p-active" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300" checked>
+                            <span class="text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors">Producto Activo</span>
+                        </label>
+                    </div>
+                    @else
+                    <input type="hidden" id="p-active" value="1">
+                    @endif
                     <div class="col-span-2">
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Descripción</label>
                         <textarea id="p-description" rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"></textarea>
@@ -194,6 +210,7 @@
             description: document.getElementById('p-description').value,
             warehouse_id: document.getElementById('p-warehouse').value,
             initial_stock: document.getElementById('p-initial-stock').value,
+            is_active: document.getElementById('p-active').type === 'checkbox' ? (document.getElementById('p-active').checked ? 1 : 0) : document.getElementById('p-active').value
         };
 
         const url = id ? `/api/products/${id}` : '/api/products';
@@ -204,7 +221,9 @@
                 method: method,
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
                 body: JSON.stringify(data)
             });
@@ -237,6 +256,11 @@
             document.getElementById('p-price').value = product.price;
             document.getElementById('p-min-stock').value = product.minimum_stock;
             document.getElementById('p-description').value = product.description || '';
+            if (document.getElementById('p-active').type === 'checkbox') {
+                document.getElementById('p-active').checked = product.is_active;
+            } else {
+                document.getElementById('p-active').value = product.is_active ? 1 : 0;
+            }
 
             // Ocultar sección de stock inicial al editar y mostrar ubicaciones
             document.querySelectorAll('.section-initial-stock').forEach(el => el.classList.add('hidden'));
@@ -274,7 +298,11 @@
         try {
             const response = await fetch(`/api/products/${id}`, {
                 method: 'DELETE',
-                headers: { 'Accept': 'application/json' }
+                headers: { 
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
             });
 
             if (response.ok) {

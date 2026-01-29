@@ -2,7 +2,7 @@
     const formulaForm = document.getElementById('formula-form');
     const fModalTitle = document.getElementById('f-modal-title');
     const ingredientsContainer = document.getElementById('ingredients-container');
-    const btnNewFormula = document.querySelector('button[class*="bg-blue-600"]');
+    const btnNewFormula = document.getElementById('btn-new-formula');
 
     const availableProducts = @json($products);
     const availableWarehouses = @json($warehouses);
@@ -83,7 +83,9 @@
                 method: method,
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
                 body: JSON.stringify(data)
             });
@@ -144,7 +146,11 @@
         try {
             const response = await fetch(`/api/formulas/${id}`, {
                 method: 'DELETE',
-                headers: { 'Accept': 'application/json' }
+                headers: { 
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
             });
 
             if (response.ok) {

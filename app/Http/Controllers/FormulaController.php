@@ -17,10 +17,10 @@ class FormulaController extends Controller
             return response()->json($formulas);
         }
 
-        $products = \App\Models\Product::whereHas('productType', function($q) {
+        $products = \App\Models\Product::where('is_active', true)->whereHas('productType', function($q) {
             $q->where('code', 'INPUT');
         })->get();
-        $finishedProducts = \App\Models\Product::whereHas('productType', function($q) {
+        $finishedProducts = \App\Models\Product::where('is_active', true)->whereHas('productType', function($q) {
             $q->where('code', 'FINISHED');
         })->get();
         $warehouses = \App\Models\Warehouse::where('is_active', true)->get();
@@ -67,12 +67,14 @@ class FormulaController extends Controller
             return response()->json($formula);
         }
 
-        $products = \App\Models\Product::whereHas('productType', function($q) {
-            $q->where('code', 'INPUT');
-        })->get();
-        $finishedProducts = \App\Models\Product::whereHas('productType', function($q) {
-            $q->where('code', 'FINISHED');
-        })->get();
+        $products = \App\Models\Product::where('is_active', true)
+            ->whereHas('productType', function($q) {
+                $q->where('code', 'INPUT');
+            })->get();
+        $finishedProducts = \App\Models\Product::where('is_active', true)
+            ->whereHas('productType', function($q) {
+                $q->where('code', 'FINISHED');
+            })->get();
         $warehouses = \App\Models\Warehouse::where('is_active', true)->get();
 
         return view('formulas.show', compact('formula', 'products', 'finishedProducts', 'warehouses'));
@@ -104,6 +106,22 @@ class FormulaController extends Controller
             }
 
             return response()->json($formula->load('details.product', 'details.warehouse'));
+        });
+    }
+
+    public function destroy(Formula $formula)
+    {
+        // Verificar si la fórmula ha sido usada en órdenes de producción
+        if ($formula->productionOrders()->count() > 0) {
+            return response()->json([
+                'message' => 'No se puede eliminar una fórmula que ya ha sido utilizada en órdenes de producción.'
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($formula) {
+            $formula->details()->delete();
+            $formula->delete();
+            return response()->json(null, 204);
         });
     }
 }

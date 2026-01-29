@@ -54,4 +54,17 @@ class WarehouseController extends Controller
         $warehouse->update($validated);
         return response()->json($warehouse);
     }
+
+    public function destroy(Warehouse $warehouse)
+    {
+        // Verificar si tiene stock
+        if ($warehouse->stock()->where('quantity', '>', 0)->exists()) {
+            return response()->json([
+                'message' => 'No se puede eliminar un almacén que tiene stock activo.'
+            ], 422);
+        }
+
+        $warehouse->delete();
+        return response()->json(null, 204);
+    }
 }

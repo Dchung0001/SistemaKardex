@@ -78,4 +78,18 @@ class User extends Authenticatable
     {
         return $this->role && $this->role->name === 'Administrador';
     }
+
+    /**
+     * Check if the user has a specific permission.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->role && 
+               is_array($this->role->permissions) && 
+               in_array($permission, $this->role->permissions);
+    }
 }

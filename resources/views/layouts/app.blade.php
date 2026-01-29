@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kardex Pro - Gestión de Almacén</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -69,54 +70,74 @@
                         <span class="font-medium">Dashboard</span>
                     </a>
                     
+                    @if(auth()->user()?->hasPermission('products') || auth()->user()?->hasPermission('warehouses') || auth()->user()?->hasPermission('formulas'))
                     <div class="pt-4 pb-2 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Gestión</div>
                     
+                    @if(auth()->user()?->hasPermission('products'))
                     <a href="{{ route('products.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('products*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-box w-5"></i>
                         <span class="font-medium">Productos</span>
                     </a>
+                    @endif
                     
+                    @if(auth()->user()?->hasPermission('warehouses'))
                     <a href="{{ route('warehouses.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('warehouses*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-warehouse w-5"></i>
                         <span class="font-medium">Almacenes</span>
                     </a>
+                    @endif
 
+                    @if(auth()->user()?->hasPermission('formulas'))
                     <a href="{{ route('formulas.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('formulas*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-flask w-5"></i>
                         <span class="font-medium">Fórmulas</span>
                     </a>
+                    @endif
+                    @endif
 
+                    @if(auth()->user()?->hasPermission('production') || auth()->user()?->hasPermission('inventory'))
                     <div class="pt-4 pb-2 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Operaciones</div>
 
+                    @if(auth()->user()?->hasPermission('production'))
                     <a href="{{ route('production.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('production*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-industry w-5"></i>
                         <span class="font-medium">Producción</span>
                     </a>
+                    @endif
 
+                    @if(auth()->user()?->hasPermission('inventory'))
                     <a href="{{ route('inventory.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('inventory*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-exchange-alt w-5"></i>
                         <span class="font-medium">Movimientos</span>
                     </a>
+                    @endif
+                    @endif
 
+                    @if(auth()->user()?->hasPermission('reports'))
                     <div class="pt-4 pb-2 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Análisis</div>
 
                     <a href="{{ route('reports.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('reports*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-file-invoice w-5"></i>
                         <span class="font-medium">Reportes</span>
                     </a>
+                    @endif
 
-                    @if(auth()->user()?->isAdmin())
+                    @if(auth()->user()?->hasPermission('users') || auth()->user()?->hasPermission('roles'))
                     <div class="pt-4 pb-2 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Configuración</div>
 
+                    @if(auth()->user()?->hasPermission('users'))
                     <a href="{{ route('users.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('admin/users*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-users w-5"></i>
                         <span class="font-medium">Usuarios</span>
                     </a>
+                    @endif
 
+                    @if(auth()->user()?->hasPermission('roles'))
                     <a href="{{ route('roles.index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-slate-600 transition-all rounded-r-lg @if(Request::is('admin/roles*')) bg-blue-50 text-blue-600 border-l-4 border-blue-600 @endif">
                         <i class="fas fa-user-shield w-5"></i>
                         <span class="font-medium">Roles y Permisos</span>
                     </a>
+                    @endif
                     @endif
                 </nav>
                 
@@ -374,8 +395,8 @@
             
             toast.className = `${bgColor} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 toast min-w-[300px]`;
             toast.innerHTML = `
-                <i class="fas \${icon}"></i>
-                <div class="flex-1 font-medium">\${message}</div>
+                <i class="fas ${icon}"></i>
+                <div class="flex-1 font-medium">${message}</div>
                 <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white transition-colors">
                     <i class="fas fa-times"></i>
                 </button>

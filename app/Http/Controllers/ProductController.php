@@ -79,16 +79,46 @@ class ProductController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
+        // Solo el administrador puede cambiar el estado
+        if ($request->has('is_active') && !auth()->user()->isAdmin()) {
+            unset($validated['is_active']);
+        }
+
         $product->update($validated);
         return response()->json($product);
     }
 
     public function destroy(Product $product)
     {
-        if ($product->stock()->where('quantity', '>', 0)->exists()) {
-            return response()->json(['message' => 'No se puede eliminar un producto con stock activo'], 400);
+        // 1. Verificar si tiene stock físico
+        $totalStock = $product->stock()->sum('quantity');
+        if ($totalStock > 0) {
+            return response()->json([
+                'message' => "No se puede eliminar el producto porque tiene un stock actual de $totalStock unidades. Realice un ajuste de salida primero."
+            ], 422);
         }
-        $product->delete();
-        return response()->json(null, 204);
+
+        // 2. Verificar si tiene historial de movimientos (Foreign Key)
+        if ($product->inventoryMovements()->exists()) {
+            return response()->json([
+                'message' => 'No se puede eliminar: Este producto ya tiene historial de movimientos. Para no usarlo más, use la opción "Editar" y desactive el producto.'
+            ], 422);
+        }
+
+        // 3. Verificar si está en alguna fórmula
+        if ($product->formulaDetails()->exists()) {
+            return response()->json([
+                'message' => 'No se puede eliminar: Este producto es parte de una o más fórmulas de producción.'
+            ], 422);
+        }
+
+        try {
+            $product->delete();
+            return response()->json(null, 204);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error técnico al intentar eliminar: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

@@ -9,7 +9,7 @@
             <h3 class="font-bold text-slate-800">Recetas de Producción</h3>
             <p class="text-xs text-slate-500">Define los insumos necesarios para cada producto terminado</p>
         </div>
-        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition-all shadow-sm flex items-center gap-2">
+        <button id="btn-new-formula" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition-all shadow-sm flex items-center gap-2">
             <i class="fas fa-flask"></i>
             Nueva Fórmula
         </button>
