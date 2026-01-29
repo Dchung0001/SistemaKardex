@@ -12,7 +12,7 @@ class InventoryService
     /**
      * Register a movement and update stock.
      */
-    public function registerMovement(array $data)
+    public function registerMovement(array $data): InventoryMovement
     {
         return DB::transaction(function () use ($data) {
             $stock = Stock::where('warehouse_id', $data['warehouse_id'])
@@ -54,7 +54,7 @@ class InventoryService
             ->where('product_id', $productId)
             ->first();
 
-        return $stock && $stock->quantity >= $requiredQuantity;
+        return $stock && (float)$stock->quantity >= $requiredQuantity;
     }
 
     /**
@@ -62,13 +62,13 @@ class InventoryService
      */
     public function getProductTotalStock(int $productId): float
     {
-        return Stock::where('product_id', $productId)->sum('quantity');
+        return (float) Stock::where('product_id', $productId)->sum('quantity');
     }
 
     /**
      * Register a transfer between two warehouses.
      */
-    public function registerTransfer(array $data)
+    public function registerTransfer(array $data): array
     {
         return DB::transaction(function () use ($data) {
             // 1. Register Exit from source

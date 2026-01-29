@@ -9,17 +9,14 @@ use Exception;
 
 class ProductionService
 {
-    protected $inventoryService;
-
-    public function __construct(InventoryService $inventoryService)
-    {
-        $this->inventoryService = $inventoryService;
-    }
+    public function __construct(
+        protected readonly InventoryService $inventoryService
+    ) {}
 
     /**
      * Start production: Validate stock and mark as in progress.
      */
-    public function startProduction(ProductionOrder $productionOrder)
+    public function startProduction(ProductionOrder $productionOrder): ProductionOrder
     {
         if ($productionOrder->status !== 'pending') {
             throw new Exception("Solo se pueden iniciar órdenes pendientes.");
@@ -28,7 +25,7 @@ class ProductionService
         return DB::transaction(function () use ($productionOrder) {
             // Validate Stock first
             foreach ($productionOrder->formula->details as $detail) {
-                $requiredQty = $detail->quantity_required * $productionOrder->quantity_to_produce;
+                $requiredQty = (float)$detail->quantity_required * (float)$productionOrder->quantity_to_produce;
                 
                 if (!$this->inventoryService->hasEnoughStock($detail->warehouse_id, $detail->product_id, $requiredQty)) {
                     throw new Exception("Stock insuficiente del insumo {$detail->product->name} en el almacén {$detail->warehouse->name}.");
@@ -50,7 +47,7 @@ class ProductionService
     /**
      * Complete production: Deduct inputs and add finished product.
      */
-    public function completeProduction(ProductionOrder $productionOrder)
+    public function completeProduction(ProductionOrder $productionOrder): ProductionOrder
     {
         if ($productionOrder->status !== 'in_progress') {
             throw new Exception("Solo se pueden completar órdenes en proceso.");
@@ -64,7 +61,7 @@ class ProductionService
                     'product_id' => $detail->product_id,
                     'movement_type' => 'exit',
                     'movement_reason' => 'production',
-                    'quantity' => $detail->quantity_required,
+                    'quantity' => (float)$detail->quantity_required,
                     'reference_type' => ProductionOrder::class,
                     'reference_id' => $productionOrder->id,
                     'user_id' => $productionOrder->user_id,
@@ -82,7 +79,7 @@ class ProductionService
                 'product_id' => $productionOrder->product_id,
                 'movement_type' => 'entry',
                 'movement_reason' => 'production',
-                'quantity' => $productionOrder->quantity_to_produce,
+                'quantity' => (float)$productionOrder->quantity_to_produce,
                 'reference_type' => ProductionOrder::class,
                 'reference_id' => $productionOrder->id,
                 'user_id' => $productionOrder->user_id,
@@ -98,7 +95,7 @@ class ProductionService
     /**
      * Process a production order: Legacy method for direct transition if needed.
      */
-    public function processProduction(ProductionOrder $productionOrder)
+    public function processProduction(ProductionOrder $productionOrder): ProductionOrder
     {
         $this->startProduction($productionOrder);
         return $this->completeProduction($productionOrder);
